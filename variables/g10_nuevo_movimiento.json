@@ -1,0 +1,10 @@
+{
+  "input": {
+    "accountId": "1",
+    "conceptId": "1",
+    "amount": "400.00",
+    "transactionType": "INGRESO",
+    "transactionDate": "2026-10-30",
+    "description": "Prueba G10 nuevo movimiento válido"
+  }
+}

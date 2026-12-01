@@ -1,0 +1,238 @@
+# ==============================================================================
+# Operaciones GraphQL · Sistema General de Ingresos (Unidad III · Actividad 4)
+# Equipo 4 · Visualización gráfica de información financiera
+# ==============================================================================
+
+# 1. Autenticación (sin encabezado Authorization)
+mutation Login($input: LoginInput!) {
+  login(input: $input) {
+    tokenType
+    token
+    user {
+      id
+      name
+      email
+    }
+  }
+}
+
+# 2. Información de sesión autenticada (requiere Authorization: Bearer <token>)
+query Me {
+  me {
+    companyUserId
+    companyId
+    companyName
+    currency
+    user {
+      id
+      name
+      email
+    }
+    activeRole {
+      id
+      code
+      name
+    }
+    permissions
+  }
+}
+
+# 3. Catálogo de cuentas activas de la empresa autenticada (accounts.read)
+query Accounts {
+  accounts {
+    id
+    name
+    accountNumber
+    currency
+    balance
+    isActive
+  }
+}
+
+# 4. Gráfica por cuenta: serie diaria + balance de referencia (G01, G02, G03, G09)
+# Requiere accounts.read y transactions.read
+query AccountVisualization($accountId: ID!, $fromDate: Date!, $toDate: Date!) {
+  accountFinancialSeries(
+    accountId: $accountId
+    fromDate: $fromDate
+    toDate: $toDate
+  ) {
+    accountId
+    accountName
+    currency
+    fromDate
+    toDate
+    openingBalance
+    closingBalance
+    points {
+      date
+      totalIncome
+      totalExpense
+      net
+      balance
+    }
+  }
+  accountBalance(
+    accountId: $accountId
+    fromDate: $fromDate
+    toDate: $toDate
+  ) {
+    accountId
+    accountName
+    currency
+    openingBalance
+    totalIncome
+    totalExpense
+    profit
+    closingBalance
+    isInRed
+    transactionCount
+  }
+}
+
+# 5. Gráfica global de la empresa + comparación de cuentas + indicadores (G04, G05, G06)
+# Requiere accounts.read y transactions.read
+query CompanyVisualization($fromDate: Date!, $toDate: Date!) {
+  companyFinancialSeries(fromDate: $fromDate, toDate: $toDate) {
+    companyId
+    currency
+    fromDate
+    toDate
+    openingBalance
+    closingBalance
+    points {
+      date
+      totalIncome
+      totalExpense
+      net
+      balance
+    }
+  }
+  generalBalance(fromDate: $fromDate, toDate: $toDate) {
+    companyId
+    companyName
+    currency
+    fromDate
+    toDate
+    openingBalance
+    totalIncome
+    totalExpense
+    profit
+    closingBalance
+    isInRed
+    accountsInRed
+    accounts {
+      accountId
+      accountName
+      currency
+      openingBalance
+      totalIncome
+      totalExpense
+      profit
+      closingBalance
+      isInRed
+      transactionCount
+    }
+  }
+}
+
+# 6. Movimientos filtrados por período y cuenta opcional (transactions.read)
+query Transactions($accountId: ID, $fromDate: Date, $toDate: Date) {
+  transactions(accountId: $accountId, fromDate: $fromDate, toDate: $toDate) {
+    id
+    accountId
+    accountName
+    conceptId
+    conceptName
+    amount
+    transactionType
+    transactionDate
+    description
+    isActive
+  }
+}
+
+# 7. Registrar nuevo movimiento (G07 rechazo en CONSULTA / G10 actualización en gráfica)
+# Requiere transactions.write
+mutation CreateTransaction($input: CreateTransactionInput!) {
+  createTransaction(input: $input) {
+    id
+    accountId
+    accountName
+    conceptId
+    conceptName
+    amount
+    transactionType
+    transactionDate
+    description
+    isActive
+  }
+}
+
+# 8. Dashboard administrativo: usuarios, conceptos, roles y permisos
+query AdminDashboardData {
+  companyUsers {
+    id
+    isAdmin
+    isActive
+    user {
+      id
+      name
+      email
+    }
+    activeRole {
+      id
+      code
+      name
+    }
+  }
+  concepts {
+    id
+    name
+    conceptType
+    accountId
+    description
+  }
+  roles {
+    id
+    code
+    name
+    description
+    permissions {
+      id
+      code
+      name
+    }
+  }
+  permissionCatalog {
+    id
+    code
+    name
+  }
+}
+
+# 9. Asignar rol a una membresía (roles.write)
+mutation AssignRole($input: AssignRoleInput!) {
+  assignRole(input: $input) {
+    id
+    companyUserId
+    role {
+      id
+      code
+      name
+    }
+  }
+}
+
+# 10. Actualizar permisos de un rol (roles.write)
+mutation SetRolePermissions($input: SetRolePermissionsInput!) {
+  setRolePermissions(input: $input) {
+    id
+    role {
+      code
+    }
+    permission {
+      code
+    }
+  }
+}
